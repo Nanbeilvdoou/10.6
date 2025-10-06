@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一段想说的话</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        main: '#FF85A2', // 主色调：柔粉
+                        light: '#FFF8F9', // 背景浅粉
+                        dark: '#4A4A4A'   // 文字深灰
+                    },
+                    fontFamily: {
+                        art: ['"ZCOOL XiaoWei"', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-appear {
+                animation: appear 0.5s ease-out;
+            }
+            .chat-bubble {
+                position: relative;
+                padding: 1rem;
+                border-radius: 1rem;
+                background-color: rgba(255, 133, 162, 0.08);
+                box-shadow: 0 2px 8px rgba(255, 133, 162, 0.1);
+            }
+            .chat-bubble::before {
+                content: '';
+                position: absolute;
+                top: 0.5rem;
+                left: -0.5rem;
+                width: 1rem;
+                height: 1rem;
+                background-color: rgba(255, 133, 162, 0.08);
+                border-radius: 0.25rem;
+                transform: rotate(45deg);
+            }
+            .fade-out {
+                animation: fadeOut 0.3s ease-out forwards;
+            }
+        }
+        @keyframes appear {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-light min-h-screen font-art text-dark">
+    <div class="container mx-auto px-4 py-8 max-w-md">
+        <!-- 内容卡片 -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-6 relative overflow-hidden">
+            <!-- 装饰爱心+页码 -->
+            <div class="absolute top-4 right-4 flex items-center space-x-1">
+                <i class="fa fa-heart text-main text-xl opacity-30"></i>
+                <span id="page-tip" class="text-gray-500 text-sm">第 1 页</span>
+            </div>
+            
+            <!-- 文本显示区 -->
+            <div id="text-area" class="min-h-[400px] space-y-4">
+                <!-- 文本将通过JS动态加载 -->
+            </div>
+            
+            <!-- 选项区（默认隐藏） -->
+            <div id="option-area" class="hidden grid grid-cols-2 gap-4 mt-6">
+                <button id="option-yes" class="bg-main text-white rounded-lg py-2 px-4 font-medium hover:bg-main/90 transition-colors transform hover:scale-105">
+                    是
+                </button>
+                <button id="option-no" class="border border-gray-300 rounded-lg py-2 px-4 font-medium hover:border-main hover:text-main transition-colors transform hover:scale-105">
+                    不是
+                </button>
+            </div>
+            
+            <!-- 文本输入区（默认隐藏） -->
+            <div id="input-area" class="hidden mt-6">
+                <label for="user-text" class="block text-left mb-2 text-gray-600">你对朋友的定义为什么：</label>
+                <textarea id="user-text" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-main focus:border-main transition-all resize-none" rows="3" placeholder="在这里输入你的想法..."></textarea>
+                <button id="submit-btn" class="mt-3 bg-main text-white rounded-lg py-2 px-5 font-medium hover:bg-main/90 transition-colors transform hover:scale-105">
+                    提交
+                </button>
+            </div>
+            
+            <!-- 点击提示（默认隐藏，需要时显示） -->
+            <div id="click-tip" class="hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 text-gray-400 animate-bounce">
+                <i class="fa fa-hand-pointer-o mr-1"></i> 点击屏幕继续
+            </div>
+        </div>
+        
+        <!-- 底部说明 -->
+        <div class="text-center text-gray-500 text-sm">
+            <p>同页文本逐段保留 | 页码变化时清空重绘</p>
+        </div>
+    </div>
+
+    <script>
+        // 文本数据：按"页码"划分，每一页是一个数组（包含该页所有段落）
+        const textData = [
+            // 第1页段落
+            [
+                "你 终于点开了",
+                "在此之前 我想提个问题"
+            ],
+            // 第2页段落
+            [
+                "我们是朋友吗"
+            ],
+            // 第3页段落（选择"不是"的结束页）
+            [
+                "我知道了"
+            ],
+            // 第4页段落（选择"是"后，输入前）
+            [
+                "你对朋友的定义为什么"
+            ],
+            // 第5页段落（提交后）
+            [
+                "其实我看不见答案"
+            ],
+            // 第6页段落
+            [
+                "信息可以视而不见",
+                "是这样吗"
+            ],
+            // 第7页段落
+            [
+                "起初我以为是你太忙",
+                "直到我在某些群聊和pyq看到你的身影"
+            ],
+            // 第8页段落
+            [
+                "我承认作为朋友应该给彼此留空间",
+                "但如果代价是数天的已读不回"
+            ],
+            // 第9页段落
+            [
+                "还记得那天",
+                "我说我们以后总会渐行渐远",
+                "我以为哪来的会很慢"
+            ],
+            // 第10页段落
+            [
+                "隐匿于不可见的的前路之中",
+                "在命运的草丛里伺机而发",
+                "我没想到来得那么快"
+            ],
+            // 第11页段落
+            [
+                "我以为我们会是永远的好朋友",
+                "看来只是突然频繁的聊天给了我错觉",
+                "或许朋友总是阶段性的"
+            ],
+            // 第12页段落
+            [
+                "很啰嗦对吧",
+                "也许你不会看到这里",
+                "这个链接会不会被点开我也不确定"
+            ],
+            // 第13页段落
+            [
+                "但是我做了",
+                "也许是我闲吧",
+                "我不知道该说些什么"
+            ],
+            // 第14页段落
+            [
+                "我向来不会表达",
+                "我只是想让你知道这些",
+                "我素来不喜欢不辞而别"
+            ],
+            // 第15页段落（最后一页）
+            [
+                "我会怀念我的这段友谊",
+                "谢谢你会看到这",
+                "再见"
+            ]
+        ];
+
+        // 页面跳转映射表 - 简化页面跳转逻辑
+        const pageFlow = {
+            0: 1,   // 第1页 -> 第2页
+            4: 5,   // 第5页 -> 第6页
+            5: 6,   // 第6页 -> 第7页
+            6: 7,   // 第7页 -> 第8页
+            7: 8,   // 第8页 -> 第9页
+            8: 9,   // 第9页 -> 第10页
+            9: 10,  // 第10页 -> 第11页
+            10: 11, // 第11页 -> 第12页
+            11: 12, // 第12页 -> 第13页
+            12: 13, // 第13页 -> 第14页
+            13: 14  // 第14页 -> 第15页
+        };
+
+        // 全局变量
+        let currentPage = 0; // 当前页码（与右上角"第X页"严格对应）
+        let currentParagraph = 0; // 当前页内的段落索引
+        const textArea = document.getElementById('text-area');
+        const optionArea = document.getElementById('option-area');
+        const inputArea = document.getElementById('input-area');
+        const submitBtn = document.getElementById('submit-btn');
+        const clickTip = document.getElementById('click-tip');
+        const pageTip = document.getElementById('page-tip');
+        const optionYes = document.getElementById('option-yes');
+        const optionNo = document.getElementById('option-no');
+
+        // 初始化：加载第1页的第1段
+        function init() {
+            updatePageTip();
+            showParagraph(currentPage, currentParagraph);
+        }
+
+        // 更新页码提示（与右上角"第X页"严格同步）
+        function updatePageTip() {
+            pageTip.textContent = `第 ${currentPage + 1} 页`;
+        }
+
+        // 显示指定页的指定段落（页码变化时清空，同页内段落保留）
+        function showParagraph(pageIndex, paraIndex) {
+            // 页码变化时，清空文本区
+            if (currentPage !== pageIndex) {
+                // 添加淡出效果
+                textArea.classList.add('fade-out');
+                setTimeout(() => {
+                    textArea.innerHTML = '';
+                    textArea.classList.remove('fade-out');
+                    currentParagraph = 0;
+                    currentPage = pageIndex; // 同步更新当前页码
+                    updatePageTip(); // 立即更新右上角页码显示
+                    
+                    // 渲染新页面的第一段
+                    renderParagraph(pageIndex, paraIndex);
+                }, 300);
+            } else {
+                // 同页内渲染下一段
+                renderParagraph(pageIndex, paraIndex);
+            }
+        }
+
+        // 渲染段落内容
+        function renderParagraph(pageIndex, paraIndex) {
+            const pageParagraphs = textData[pageIndex];
+            if (paraIndex < pageParagraphs.length) {
+                const paraElement = document.createElement('p');
+                paraElement.className = 'text-appear chat-bubble';
+                paraElement.textContent = pageParagraphs[paraIndex];
+                textArea.appendChild(paraElement);
+                
+                // 若当前是最后一段，隐藏点击提示；否则显示
+                if (paraIndex === pageParagraphs.length - 1) {
+                    clickTip.style.display = 'none';
+                    handlePageEnd(pageIndex);
+                } else {
+                    clickTip.style.display = 'block';
+                }
+            }
+        }
+
+        // 处理当前页结束后的逻辑（仅控制选项/输入框显示，不自动换页）
+        function handlePageEnd(pageIndex) {
+            switch (pageIndex) {
+                case 1: // 第2页（"我们是朋友吗"页）结束后，显示选项
+                    optionArea.style.display = 'grid';
+                    break;
+                case 3: // 第4页（"你对朋友的定义为什么"页）结束后，显示输入框
+                    inputArea.style.display = 'block';
+                    break;
+                default:
+                    // 其他页结束后，显示"点击屏幕继续"提示，等待用户手动换页
+                    clickTip.style.display = 'block';
+            }
+        }
+
+        // 屏幕点击事件：控制"同页内下一段"或"换页"
+        document.addEventListener('click', (e) => {
+            // 排除选项、按钮、输入框区域的点击（这些区域有专属交互）
+            const excludedAreas = [optionArea, inputArea, submitBtn, optionYes, optionNo];
+            const isExcluded = excludedAreas.some(area => area && area.contains(e.target));
+            if (isExcluded) return;
+
+            const pageParagraphs = textData[currentPage];
+            // 同页内还有未显示的段落，显示下一段
+            if (currentParagraph < pageParagraphs.length - 1) {
+                currentParagraph++;
+                showParagraph(currentPage, currentParagraph);
+            } else {
+                // 当前页所有段落已显示，点击则根据逻辑换页
+                if (pageFlow.hasOwnProperty(currentPage)) {
+                    const nextPage = pageFlow[currentPage];
+                    currentPage = nextPage;
+                    currentParagraph = 0;
+                    updatePageTip();
+                    showParagraph(currentPage, currentParagraph);
+                }
+                // 最后一页和结束页，无额外操作
+            }
+        });
+
+        // 选项"是"点击事件：跳转到第4页
+        optionYes.addEventListener('click', () => {
+            optionArea.style.display = 'none';
+            currentPage = 3;
+            currentParagraph = 0;
+            updatePageTip();
+            showParagraph(currentPage, currentParagraph);
+        });
+
+        // 选项"不是"点击事件：跳转到第3页（结束页）
+        optionNo.addEventListener('click', () => {
+            optionArea.style.display = 'none';
+            currentPage = 2;
+            currentParagraph = 0;
+            updatePageTip();
+            showParagraph(currentPage, currentParagraph);
+        });
+
+        // 提交按钮点击事件：跳转到第5页
+        submitBtn.addEventListener('click', () => {
+            const userInput = document.getElementById('user-text').value.trim();
+            if (userInput) {
+                inputArea.style.display = 'none';
+                currentPage = 4;
+                currentParagraph = 0;
+                updatePageTip();
+                showParagraph(currentPage, currentParagraph);
+            } else {
+                alert('请输入你对朋友的定义～');
+            }
+        });
+
+        // 页面加载完成后初始化
+        window.onload = init;
+    </script>
+</body>
+</html>
